@@ -101,6 +101,10 @@
                         <span class="kpi-label">Model</span>
                         <span class="kpi-value kpi-small" id="kpiModel">—</span>
                     </div>
+                    <div class="kpi-card glass-panel">
+                        <span class="kpi-label">Accuracy</span>
+                        <span class="kpi-value" id="kpiAccuracy">—</span>
+                    </div>
                 </div>
 
                 <!-- Charts Grid -->
@@ -123,7 +127,6 @@
                     </div>
                 </div>
 
-                <!-- Detection Distribution -->
                 <div class="distribution-row">
                     <div class="chart-card glass-panel wide">
                         <div class="card-header"><h3>Detection Class Distribution</h3></div>
@@ -132,6 +135,15 @@
                     <div class="chart-card glass-panel">
                         <div class="card-header"><h3>API Response Latency (ms)</h3></div>
                         <div class="chart-body"><canvas id="apiChart"></canvas></div>
+                    </div>
+                </div>
+
+                <div class="distribution-row" style="margin-top: 1rem;">
+                    <div class="chart-card glass-panel wide" style="flex: 1;">
+                        <div class="card-header"><h3>Endpoint Traffic Breakdown</h3></div>
+                        <div class="chart-body" style="padding: 1rem; color: #94a3b8; font-size: 0.9em;">
+                            <div id="diagEndpointStats" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;"></div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -176,10 +188,12 @@
                         <p class="settings-desc">Read-only runtime diagnostics about the currently loaded model and environment.</p>
 
                         <div class="info-row"><span>Model Weights</span><span id="infoModel">—</span></div>
+                        <div class="info-row"><span>Model Accuracy</span><span id="infoModelAcc">—</span></div>
                         <div class="info-row"><span>Uptime (TTL)</span><span id="infoTtl">—</span></div>
                         <div class="info-row"><span>CPU Usage</span><span id="infoCpu">—</span></div>
                         <div class="info-row"><span>RAM Usage</span><span id="infoRam">—</span></div>
                         <div class="info-row"><span>Total Frames</span><span id="infoFrames">—</span></div>
+                        <div class="info-row"><span>Endpoint Stats</span><span id="infoEndpoints" style="font-size:0.8em;text-align:right">—</span></div>
                     </div>
                 </div>
             </div>

@@ -1,10 +1,5 @@
-// ════════════════════════════════════════════════════════════════════════════════
-// VisionOS — Frontend Logic: Tabs, Telemetry, Chart.js Diagnostics, Settings
-// ════════════════════════════════════════════════════════════════════════════════
-
 document.addEventListener('DOMContentLoaded', () => {
 
-    // ─── Tab Navigation (SPA Routing) ───────────────────────────────────────────
     const navTabs = document.querySelectorAll('.nav-tab');
     const views = document.querySelectorAll('.view-container');
     const pageTitle = document.getElementById('pageTitle');
@@ -30,7 +25,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // ─── Telemetry Polling (Live View) ──────────────────────────────────────────
     const telemetryContainer = document.getElementById('telemetryData');
     let knownDetections = new Set();
 
@@ -76,7 +70,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     setInterval(fetchTelemetry, 1500);
 
-    // ─── Chart.js Setup (Diagnostics View) ──────────────────────────────────────
     const chartDefaults = {
         responsive: true,
         maintainAspectRatio: false,
@@ -116,7 +109,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return grad;
     }
 
-    // CPU Chart
     const cpuCtx = document.getElementById('cpuChart').getContext('2d');
     const cpuChart = new Chart(cpuCtx, {
         type: 'line',
@@ -133,7 +125,6 @@ document.addEventListener('DOMContentLoaded', () => {
         options: { ...chartDefaults, scales: { ...chartDefaults.scales, y: { ...chartDefaults.scales.y, min: 0, max: 100 } } }
     });
 
-    // RAM Chart
     const ramCtx = document.getElementById('ramChart').getContext('2d');
     const ramChart = new Chart(ramCtx, {
         type: 'line',
@@ -150,7 +141,6 @@ document.addEventListener('DOMContentLoaded', () => {
         options: { ...chartDefaults, scales: { ...chartDefaults.scales, y: { ...chartDefaults.scales.y, min: 0, max: 100 } } }
     });
 
-    // Inference Latency Chart
     const infCtx = document.getElementById('inferenceChart').getContext('2d');
     const inferenceChart = new Chart(infCtx, {
         type: 'line',
@@ -167,7 +157,6 @@ document.addEventListener('DOMContentLoaded', () => {
         options: chartDefaults
     });
 
-    // FPS Chart
     const fpsCtx = document.getElementById('fpsChart').getContext('2d');
     const fpsChart = new Chart(fpsCtx, {
         type: 'line',
@@ -184,7 +173,6 @@ document.addEventListener('DOMContentLoaded', () => {
         options: chartDefaults
     });
 
-    // API Latency Chart
     const apiCtx = document.getElementById('apiChart').getContext('2d');
     const apiChart = new Chart(apiCtx, {
         type: 'line',
@@ -201,7 +189,6 @@ document.addEventListener('DOMContentLoaded', () => {
         options: chartDefaults
     });
 
-    // Class Distribution Bar Chart
     const classCtx = document.getElementById('classChart').getContext('2d');
     const classChart = new Chart(classCtx, {
         type: 'bar',
@@ -253,62 +240,73 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Helper: update a line chart with a history array
     function updateLineChart(chart, history) {
         chart.data.labels = history.map((_, i) => i);
         chart.data.datasets[0].data = history;
-        chart.update('none'); // skip animation for smooth real-time feel
+        chart.update('none');
     }
 
-    // ─── Diagnostics Polling ────────────────────────────────────────────────────
     async function fetchDiagnostics() {
         try {
             const res = await fetch('/api/diagnostics');
             if (!res.ok) return;
             const d = await res.json();
 
-            // TTL Badge (visible on all pages in the header)
             document.getElementById('ttlBadge').textContent = `TTL: ${d.ttl}`;
 
-            // KPI Cards
             document.getElementById('kpiFps').textContent = `${d.avg_fps}`;
             document.getElementById('kpiInference').textContent = `${d.avg_inference_ms} ms`;
             document.getElementById('kpiFrames').textContent = d.total_frames.toLocaleString();
             document.getElementById('kpiDetections').textContent = d.total_detections.toLocaleString();
             document.getElementById('kpiApiCalls').textContent = d.total_api_calls.toLocaleString();
             document.getElementById('kpiModel').textContent = d.model_path;
+            
+            let accElem = document.getElementById('kpiAccuracy');
+            if (accElem) {
+                accElem.textContent = d.model_accuracy ? d.model_accuracy.split(' ')[1] : 'N/A';
+            }
 
-            // Line Charts
             updateLineChart(cpuChart, d.cpu_history);
             updateLineChart(ramChart, d.ram_history);
             updateLineChart(inferenceChart, d.inference_history);
             updateLineChart(fpsChart, d.fps_history);
             updateLineChart(apiChart, d.api_latencies);
 
-            // Class Distribution Bar Chart
             const classes = Object.keys(d.detection_class_counts);
             const counts = Object.values(d.detection_class_counts);
             classChart.data.labels = classes;
             classChart.data.datasets[0].data = counts;
             classChart.update('none');
 
-            // Settings page info panel
             document.getElementById('infoModel').textContent = d.model_path;
+            document.getElementById('infoModelAcc').textContent = d.model_accuracy || 'N/A';
             document.getElementById('infoTtl').textContent = d.ttl;
             document.getElementById('infoCpu').textContent = `${d.cpu_percent}%`;
             document.getElementById('infoRam').textContent = `${d.ram_used_gb} / ${d.ram_total_gb} GB`;
             document.getElementById('infoFrames').textContent = d.total_frames.toLocaleString();
+            
+            if (d.endpoint_stats) {
+                let ep_str = Object.entries(d.endpoint_stats)
+                    .map(([k, v]) => `${k} (${v})`)
+                    .join('<br>');
+                document.getElementById('infoEndpoints').innerHTML = ep_str;
+
+                let diagElem = document.getElementById('diagEndpointStats');
+                if (diagElem) {
+                    diagElem.innerHTML = Object.entries(d.endpoint_stats)
+                        .map(([k, v]) => `<div style="background: rgba(255,255,255,0.05); padding: 0.5rem 1rem; border-radius: 6px; border: 1px solid rgba(255,255,255,0.1);"><strong style="color: #f8fafc;">${k}</strong> : ${v} calls</div>`)
+                        .join('');
+                }
+            }
 
         } catch (err) {
             console.error('Diagnostics fetch error:', err);
         }
     }
 
-    // Poll diagnostics every 1.2 seconds
     setInterval(fetchDiagnostics, 1200);
-    fetchDiagnostics(); // initial fetch
+    fetchDiagnostics();
 
-    // ─── Settings Controls ──────────────────────────────────────────────────────
     const confSlider = document.getElementById('confSlider');
     const confValue = document.getElementById('confValue');
     const toggleBoxes = document.getElementById('toggleBoxes');
@@ -316,12 +314,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const saveBtn = document.getElementById('saveSettings');
     const saveFeedback = document.getElementById('saveFeedback');
 
-    // Sync slider display
     confSlider.addEventListener('input', () => {
         confValue.textContent = `${confSlider.value}%`;
     });
 
-    // Load current settings from server on page load
     async function loadSettings() {
         try {
             const res = await fetch('/api/settings');
@@ -337,7 +333,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     loadSettings();
 
-    // Save settings
     saveBtn.addEventListener('click', async () => {
         const payload = {
             confidence_threshold: parseInt(confSlider.value) / 100,

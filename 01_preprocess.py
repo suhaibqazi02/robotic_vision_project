@@ -1,31 +1,9 @@
-"""
-01_preprocess.py — Dataset Acquisition & Configuration Engine
-=============================================================
-This script is responsible for two critical operations:
-  1. Downloading the 'indoor-object-detection' dataset from Kaggle via the CLI.
-  2. Patching the dataset's data.yaml configuration file so that all directory
-     paths point to the correct local Windows filesystem instead of the
-     hardcoded Linux/Cloud paths that Kaggle ships by default.
-
-Usage:
-    python 01_preprocess.py
-
-Prerequisites:
-    - 'kaggle' pip package installed
-    - A valid kaggle.json API token placed in ~/.kaggle/
-"""
-
 import os
 import zipfile
 import subprocess
 
-
 def download_and_extract_dataset(dataset_name="thepbordin/indoor-object-detection", data_dir="data"):
-    """
-    Downloads the specified Kaggle dataset and extracts it into data_dir.
-    Skips the download entirely if the dataset directory already exists
-    and contains at least one subdirectory (indicating prior extraction).
-    """
+    
     def is_dataset_ready(directory):
         if not os.path.exists(directory):
             return False
@@ -39,7 +17,6 @@ def download_and_extract_dataset(dataset_name="thepbordin/indoor-object-detectio
             import shutil
             import sys
 
-            # Attempt to locate the kaggle executable across multiple fallback paths
             kaggle_cmd = shutil.which("kaggle")
 
             if not kaggle_cmd:
@@ -76,7 +53,6 @@ def download_and_extract_dataset(dataset_name="thepbordin/indoor-object-detectio
                 print("Ensure 'kaggle.json' is placed in your ~/.kaggle/ directory.\n")
                 return
 
-            # Extract the downloaded zip archive
             zip_filename = f"{dataset_name.split('/')[1]}.zip"
             zip_file = os.path.join(data_dir, zip_filename)
 
@@ -94,13 +70,8 @@ def download_and_extract_dataset(dataset_name="thepbordin/indoor-object-detectio
     else:
         print(f"Dataset directory '{data_dir}' already exists. Skipping download.")
 
-
 def patch_yaml_paths(data_dir="data"):
-    """
-    Kaggle's data.yaml ships with absolute paths pointing to /content/data/...
-    (the default Google Colab filesystem). This function overwrites those paths
-    dynamically with os.path.abspath() so they point to your local machine.
-    """
+    
     yaml_path = os.path.join(data_dir, "data.yaml")
     if not os.path.exists(yaml_path):
         print(f"Warning: {yaml_path} not found. Ensure dataset downloaded correctly.")
@@ -122,7 +93,6 @@ def patch_yaml_paths(data_dir="data"):
             else:
                 f.write(line)
     print(f"Successfully configured {yaml_path} for your local system.")
-
 
 if __name__ == "__main__":
     download_and_extract_dataset()
