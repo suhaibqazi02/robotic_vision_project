@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VisionOS — Robotic Command Center</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body class="dark-mode">
+    <div class="app-container">
+        <!-- ═══ Sidebar ═══ -->
+        <aside class="sidebar glass-panel">
+            <div class="logo">
+                <div class="logo-icon"></div>
+                <h2>Vision<span>OS</span></h2>
+            </div>
+
+            <nav class="nav-links">
+                <a href="#" class="nav-tab active" data-view="live">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+                    Live Telemetry
+                </a>
+                <a href="#" class="nav-tab" data-view="diagnostics">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                    Diagnostics
+                </a>
+                <a href="#" class="nav-tab" data-view="settings">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    Settings
+                </a>
+            </nav>
+
+            <div class="system-status">
+                <div class="status-indicator live"></div>
+                <span>YOLOv8 Core Active</span>
+            </div>
+        </aside>
+
+        <!-- ═══ Main Content ═══ -->
+        <main class="main-content">
+            <header class="top-bar glass-panel">
+                <h1 id="pageTitle">Spatial Operations Command</h1>
+                <div class="header-right">
+                    <span class="ttl-badge" id="ttlBadge">TTL: 00:00:00</span>
+                    <span class="user-profile">Admin Session</span>
+                </div>
+            </header>
+
+            <!-- ═══ VIEW: Live Telemetry ═══ -->
+            <div class="view-container active" id="view-live">
+                <div class="grid-content">
+                    <section class="video-section card glass-panel">
+                        <div class="card-header">
+                            <h3>Visual Feed — Node Alpha</h3>
+                            <span class="badge blue-glow">LIVE</span>
+                        </div>
+                        <div class="video-wrapper">
+                            <img id="videoStream" src="{{ url_for('video_feed') }}" alt="Waiting for Camera Feed...">
+                            <div class="scanline"></div>
+                        </div>
+                    </section>
+
+                    <section class="log-section card glass-panel">
+                        <div class="card-header">
+                            <h3>Detection Log</h3>
+                        </div>
+                        <div class="log-container" id="telemetryData">
+                            <div class="loading">Establishing data link...</div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <!-- ═══ VIEW: Diagnostics ═══ -->
+            <div class="view-container" id="view-diagnostics">
+                <!-- KPI Cards Row -->
+                <div class="kpi-row">
+                    <div class="kpi-card glass-panel">
+                        <span class="kpi-label">Avg FPS</span>
+                        <span class="kpi-value" id="kpiFps">—</span>
+                    </div>
+                    <div class="kpi-card glass-panel">
+                        <span class="kpi-label">Avg Inference</span>
+                        <span class="kpi-value" id="kpiInference">—</span>
+                    </div>
+                    <div class="kpi-card glass-panel">
+                        <span class="kpi-label">Total Frames</span>
+                        <span class="kpi-value" id="kpiFrames">—</span>
+                    </div>
+                    <div class="kpi-card glass-panel">
+                        <span class="kpi-label">Total Detections</span>
+                        <span class="kpi-value" id="kpiDetections">—</span>
+                    </div>
+                    <div class="kpi-card glass-panel">
+                        <span class="kpi-label">API Calls</span>
+                        <span class="kpi-value" id="kpiApiCalls">—</span>
+                    </div>
+                    <div class="kpi-card glass-panel">
+                        <span class="kpi-label">Model</span>
+                        <span class="kpi-value kpi-small" id="kpiModel">—</span>
+                    </div>
+                </div>
+
+                <!-- Charts Grid -->
+                <div class="charts-grid">
+                    <div class="chart-card glass-panel">
+                        <div class="card-header"><h3>CPU Usage (%)</h3></div>
+                        <div class="chart-body"><canvas id="cpuChart"></canvas></div>
+                    </div>
+                    <div class="chart-card glass-panel">
+                        <div class="card-header"><h3>RAM Usage (%)</h3></div>
+                        <div class="chart-body"><canvas id="ramChart"></canvas></div>
+                    </div>
+                    <div class="chart-card glass-panel">
+                        <div class="card-header"><h3>Inference Latency (ms)</h3></div>
+                        <div class="chart-body"><canvas id="inferenceChart"></canvas></div>
+                    </div>
+                    <div class="chart-card glass-panel">
+                        <div class="card-header"><h3>Frames Per Second</h3></div>
+                        <div class="chart-body"><canvas id="fpsChart"></canvas></div>
+                    </div>
+                </div>
+
+                <!-- Detection Distribution -->
+                <div class="distribution-row">
+                    <div class="chart-card glass-panel wide">
+                        <div class="card-header"><h3>Detection Class Distribution</h3></div>
+                        <div class="chart-body chart-body-bar"><canvas id="classChart"></canvas></div>
+                    </div>
+                    <div class="chart-card glass-panel">
+                        <div class="card-header"><h3>API Response Latency (ms)</h3></div>
+                        <div class="chart-body"><canvas id="apiChart"></canvas></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ═══ VIEW: Settings ═══ -->
+            <div class="view-container" id="view-settings">
+                <div class="settings-grid">
+                    <div class="settings-card glass-panel">
+                        <h3>Detection Engine</h3>
+                        <p class="settings-desc">Adjust the AI detection engine parameters in real-time without restarting the server.</p>
+
+                        <div class="setting-item">
+                            <label for="confSlider">Confidence Threshold</label>
+                            <div class="slider-row">
+                                <input type="range" id="confSlider" min="10" max="100" value="25" class="styled-slider">
+                                <span class="slider-value" id="confValue">25%</span>
+                            </div>
+                        </div>
+
+                        <div class="setting-item">
+                            <label>Show Bounding Boxes</label>
+                            <label class="toggle">
+                                <input type="checkbox" id="toggleBoxes" checked>
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="setting-item">
+                            <label>Show Class Labels</label>
+                            <label class="toggle">
+                                <input type="checkbox" id="toggleLabels" checked>
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+
+                        <button class="save-btn" id="saveSettings">Apply Changes</button>
+                        <div class="save-feedback" id="saveFeedback"></div>
+                    </div>
+
+                    <div class="settings-card glass-panel">
+                        <h3>System Information</h3>
+                        <p class="settings-desc">Read-only runtime diagnostics about the currently loaded model and environment.</p>
+
+                        <div class="info-row"><span>Model Weights</span><span id="infoModel">—</span></div>
+                        <div class="info-row"><span>Uptime (TTL)</span><span id="infoTtl">—</span></div>
+                        <div class="info-row"><span>CPU Usage</span><span id="infoCpu">—</span></div>
+                        <div class="info-row"><span>RAM Usage</span><span id="infoRam">—</span></div>
+                        <div class="info-row"><span>Total Frames</span><span id="infoFrames">—</span></div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

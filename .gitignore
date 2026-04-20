@@ -1,0 +1,21 @@
+# Virtual Environments
+venv/
+env/
+.env
+
+# Python Caches
+__pycache__/
+*.pyc
+
+# Datasets and Large Files
+datasets/
+data/
+*.mp4
+*.pt
+*.pth
+*.h5
+*.weights
+
+# IDEs
+.vscode/
+.idea/
