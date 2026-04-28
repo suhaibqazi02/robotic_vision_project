@@ -1,69 +1,70 @@
 """
-03_inference.py — Standalone Webcam Inference (No Web UI)
-=========================================================
-A lightweight, standalone script that opens a native OpenCV window and
-runs real-time YOLOv8 object detection on the laptop's webcam feed.
+03_inference.py - Standalone Webcam Inference
+=============================================
+Runs live object detection in a native OpenCV window without Flask.
 
-This script does NOT require Flask or a browser. It is an alternative
-to 04_dashboard.py for quick local testing without the web dashboard.
-
-Controls:
-    Press 'q' on the video window to quit.
-
-Usage:
-    python 03_inference.py
+This script now shows a lightweight decision banner so the output is easier
+to explain during a demo:
+  - which class was detected
+  - the confidence score
+  - the threshold used
+  - the suggested action, if any
 """
 
+from __future__ import annotations
+
+import argparse
+
 import cv2
-import os
-from ultralytics import YOLO
+
+from vision_pipeline import EnsembleDetector, recommended_action_for_class, resolve_model_weights
 
 
-def run_real_time_inference():
-    """
-    Captures live webcam frames and passes each one through the YOLOv8
-    model. Detected objects are annotated with bounding boxes, class
-    labels, and confidence scores directly on the video feed.
-    """
-    # Attempt to load the custom trained model (from Colab or local training)
-    custom_model_path = "best.pt"
+def draw_banner(frame, title: str, subtitle: str) -> None:
+    cv2.rectangle(frame, (12, 12), (frame.shape[1] - 12, 92), (15, 23, 42), -1)
+    cv2.rectangle(frame, (12, 12), (frame.shape[1] - 12, 92), (59, 130, 246), 2)
+    cv2.putText(frame, title, (28, 44), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 255), 2, cv2.LINE_AA)
+    cv2.putText(frame, subtitle, (28, 74), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (148, 163, 184), 1, cv2.LINE_AA)
 
-    if not os.path.exists(custom_model_path):
-        print(f"Warning: Custom model '{custom_model_path}' not found.")
-        print("Ensure you have run '02_train.py' or downloaded weights from Colab.")
-        print("Falling back to the default pretrained YOLOv8n model...\n")
-        model_path = "yolov8n.pt"
-    else:
-        model_path = custom_model_path
 
-    print(f"Loading YOLOv8 model from -> {model_path}")
-    model = YOLO(model_path)
+def run_real_time_inference(model_id: str | None = None) -> None:
+    weights = resolve_model_weights(model_id)
+    print("Loading detector ensemble from -> " + ", ".join(str(weight) for weight in weights))
+    detector = EnsembleDetector(weights)
 
     print("Accessing local webcam feed...")
     cap = cv2.VideoCapture(0)
-
     if not cap.isOpened():
-        print("Failed to start the camera. Ensure your laptop webcam is not blocked or in use.")
+        print("Failed to start the camera. Check that the webcam is available.")
         return
 
-    print("Beginning Robotic Vision Stream. Press 'q' on the video window to quit.")
+    confidence_threshold = 0.25
+    print("Beginning Robotic Vision Stream. Press 'q' to quit.")
+
     while True:
         ret, frame = cap.read()
         if not ret:
             print("Dropped frame, continuing...")
             continue
 
-        # YOLOv8 handles resizing and BGR-to-RGB conversion internally.
-        # It accepts raw OpenCV frames directly.
-        results = model(frame, verbose=False)
+        annotated_frame, detections = detector.predict(frame, conf=confidence_threshold, show_labels=True, show_boxes=True)
 
-        # The Results object provides a .plot() method that draws all
-        # bounding boxes, labels, and confidence scores onto the frame.
-        annotated_frame = results[0].plot()
+        banner_title = "No detections"
+        banner_subtitle = f"Threshold: {confidence_threshold:.2f}"
 
+        if detections:
+            best_box = max(detections, key=lambda box: float(box["confidence_score"]))
+            conf = float(best_box["confidence_score"])
+            class_name = str(best_box["object"])
+            action = recommended_action_for_class(class_name)
+            banner_title = f"{class_name} | {conf * 100:.1f}%"
+            banner_subtitle = f"Threshold: {confidence_threshold:.2f} | Suggested action: {action}"
+            print(f"{class_name} ({conf * 100:.1f}%) -> {action}")
+
+        draw_banner(annotated_frame, banner_title, banner_subtitle)
         cv2.imshow("Robotic Vision Object Detection - Live Stream", annotated_frame)
 
-        if cv2.waitKey(1) & 0xFF == ord('q'):
+        if cv2.waitKey(1) & 0xFF == ord("q"):
             break
 
     print("Releasing camera and safely exiting...")
@@ -72,4 +73,7 @@ def run_real_time_inference():
 
 
 if __name__ == "__main__":
-    run_real_time_inference()
+    parser = argparse.ArgumentParser(description="Run standalone webcam inference.")
+    parser.add_argument("--model-id", type=str, default="", help="Optional model registry id to load.")
+    args = parser.parse_args()
+    run_real_time_inference(model_id=args.model_id or None)

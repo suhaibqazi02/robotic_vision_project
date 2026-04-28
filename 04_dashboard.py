@@ -1,54 +1,62 @@
 """
-04_dashboard.py — Flask Web Dashboard & Command Center
-=======================================================
-The primary entry point for the full-featured web application.
-Launches a Flask server that serves three views:
+04_dashboard.py - Flask Dashboard, Live Telemetry, and Diagnostics
+===================================================================
+This is the main web entry point for the robotic vision system.
 
-  1. LIVE TELEMETRY  — Real-time MJPEG video stream with bounding boxes
-                       and a scrolling detection log.
-  2. DIAGNOSTICS     — Grafana-style monitoring dashboard with live
-                       Chart.js graphs for CPU, RAM, inference latency,
-                       FPS, API response times, and class distribution.
-  3. SETTINGS        — Runtime configuration panel to adjust confidence
-                       threshold, toggle bounding boxes/labels live.
-
-API Endpoints:
-    GET  /              → Main HTML dashboard (SPA with 3 tab views)
-    GET  /video_feed    → MJPEG streaming endpoint for the webcam feed
-    GET  /api/telemetry → JSON array of the 8 most recent detections
-    GET  /api/diagnostics → JSON payload with system metrics and chart data
-    GET  /api/settings  → Current runtime configuration
-    POST /api/settings  → Update runtime configuration (JSON body)
-
-Usage:
-    python 04_dashboard.py
-    Then open http://127.0.0.1:5000 in your browser.
+Compared with the earlier version, this dashboard now exposes:
+  - richer detection logs with decision summaries and recommended actions
+  - model-quality metrics from the evaluation report
+  - a diagnostics payload that can support regression checks
 """
 
-import cv2
-import os
+from __future__ import annotations
+
 import time
-import psutil
 from threading import Lock
-from flask import Flask, render_template, Response, jsonify, request
-from ultralytics import YOLO
+from pathlib import Path
+
+import cv2
+import psutil
+from flask import Flask, Response, jsonify, render_template, request, send_from_directory
+
+from vision_pipeline import (
+    available_model_options,
+    append_detection_log,
+    compare_metrics,
+    REPORTS_DIR,
+    ROLLING_LOG_LIMIT,
+    TELEMETRY_WINDOW,
+    EnsembleDetector,
+    build_decision_summary,
+    detection_event,
+    ensure_dir,
+    load_json,
+    load_training_history,
+    metric_snapshot,
+    regression_status,
+    get_model_option,
+    load_selected_model_id,
+    save_selected_model_id,
+    resolve_model_weights,
+)
+
 
 app = Flask(__name__)
 
-# ─── Global State ───────────────────────────────────────────────────────────────
-recent_detections = []
+recent_detections: list[dict[str, object]] = []
 detections_lock = Lock()
 
-# Runtime settings (modifiable live via the Settings tab / POST /api/settings)
 runtime_config = {
-    "confidence_threshold": 0.25,   # YOLO default; adjustable via dashboard slider
-    "show_labels": True,            # Toggle class name text on bounding boxes
-    "show_boxes": True,             # Toggle bounding box rectangles
-    "max_detections": 30            # Max entries kept in the detection log
+    "confidence_threshold": 0.40,
+    "show_labels": True,
+    "show_boxes": True,
+    "max_detections": 12,
+    "selected_model_id": load_selected_model_id(),
+    "selected_model_label": "",
 }
 config_lock = Lock()
+detector_lock = Lock()
 
-# Diagnostic metrics (rolling window of last 60 samples for chart data)
 metrics = {
     "start_time": time.time(),
     "total_frames": 0,
@@ -59,151 +67,264 @@ metrics = {
     "cpu_history": [],
     "ram_history": [],
     "api_latencies": [],
-    "detection_class_counts": {}
+    "detection_class_counts": {},
 }
 metrics_lock = Lock()
 
-ROLLING_WINDOW = 60  # Number of data points shown on each chart
-
-# ─── Load YOLO Model ────────────────────────────────────────────────────────────
-custom_model_path = "best.pt"
-if not os.path.exists(custom_model_path):
-    print("Warning: Custom model 'best.pt' not found. Falling back to 'yolov8n.pt'.")
-    model_path = "yolov8n.pt"
-else:
-    model_path = custom_model_path
-
-print(f"Flask Subsystem Loading Model -> {model_path}")
-model = YOLO(model_path)
+model_metrics_path = REPORTS_DIR / "model_metrics.json"
+regression_report_path = REPORTS_DIR / "regression_report.json"
 
 
-# ─── Video Stream Generator ─────────────────────────────────────────────────────
+def _current_model_option() -> dict[str, object]:
+    with config_lock:
+        model_id = runtime_config.get("selected_model_id")
+    option = get_model_option(str(model_id) if model_id else None)
+    return option or {}
+
+
+def reload_detector(model_id: str | None = None) -> dict[str, object]:
+    global detector, model_path
+
+    option = get_model_option(model_id or runtime_config.get("selected_model_id"))
+    selected_id = option.get("id") if option else None
+    weights = resolve_model_weights(str(selected_id) if selected_id else None)
+    print("Flask subsystem loading detector ensemble -> " + ", ".join(path.name for path in weights))
+
+    with detector_lock:
+        detector = EnsembleDetector(weights)
+        model_path = detector.description
+
+    with config_lock:
+        runtime_config["selected_model_id"] = selected_id
+        runtime_config["selected_model_label"] = option.get("label", "") if option else ""
+
+    if selected_id:
+        save_selected_model_id(str(selected_id))
+
+    return option or {}
+
+
+detector = None  # initialized below
+model_path = ""
+reload_detector()
+
+
+def read_model_reports() -> tuple[dict[str, object], dict[str, object]]:
+    option = _current_model_option()
+    report_path = option.get("report")
+    model_report = load_json(Path(report_path), default={}) if isinstance(report_path, str) and report_path else {}
+    model_report = model_report or {}
+
+    regression_report = {}
+    if isinstance(model_report, dict):
+        regression_report = model_report.get("regression", {}) or model_report.get("comparison", {}) or {}
+
+    if not regression_report and isinstance(model_report, dict):
+        quality = model_report.get("quality", {})
+        baseline = load_json(REPORTS_DIR / "baseline_metrics.json", default=None)
+        if isinstance(quality, dict) and baseline:
+            comparison = {"checks": compare_metrics(current=quality, baseline=baseline)}
+            regression_report = regression_status(comparison["checks"])
+
+    return model_report, regression_report
+
+
+def overlay_banner(frame, headline: str, subtitle: str) -> None:
+    height, width = frame.shape[:2]
+    cv2.rectangle(frame, (12, 12), (min(width - 12, 850), 92), (15, 23, 42), -1)
+    cv2.rectangle(frame, (12, 12), (min(width - 12, 850), 92), (59, 130, 246), 2)
+    cv2.putText(frame, headline, (28, 44), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 255), 2, cv2.LINE_AA)
+    cv2.putText(frame, subtitle, (28, 74), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (148, 163, 184), 1, cv2.LINE_AA)
+
+
+@app.route("/reports/<path:filename>")
+def report_asset(filename: str):
+    return send_from_directory(REPORTS_DIR, filename)
+
+
 def generate_video_stream():
     """
-    Generator function that captures webcam frames, runs YOLO inference,
-    annotates the frame, and yields JPEG bytes in MJPEG format for the
-    browser's <img> tag to consume as a live video stream.
+    Capture webcam frames, run YOLO inference, and stream MJPEG bytes.
     """
     cap = cv2.VideoCapture(0)
     if not cap.isOpened():
-        print("Flask Error: Could not bind to webcam device.")
+        print("Flask error: could not bind to webcam device.")
         return
 
+    cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+    cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+    cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+    cap.set(cv2.CAP_PROP_FPS, 15)
+
     prev_time = time.time()
+    frame_index = 0
+    last_annotated_frame = None
 
     while True:
         success, frame = cap.read()
         if not success:
             break
 
-        # Read current runtime settings
+        height, width = frame.shape[:2]
+        if width > 800:
+            target_width = 800
+            target_height = int(height * (target_width / float(width)))
+            frame = cv2.resize(frame, (target_width, target_height), interpolation=cv2.INTER_AREA)
+
         with config_lock:
             conf_thresh = runtime_config["confidence_threshold"]
             show_labels = runtime_config["show_labels"]
             show_boxes = runtime_config["show_boxes"]
+            max_detections = runtime_config["max_detections"]
 
-        # Measure inference time (milliseconds)
-        t0 = time.time()
-        results = model(frame, verbose=False, conf=conf_thresh)
-        t1 = time.time()
-        inference_ms = (t1 - t0) * 1000
+        with detector_lock:
+            current_detector = detector
 
-        # Calculate instantaneous FPS
+        detections = []
+        annotated_frame = frame
+        inference_ms = 0.0
+        run_inference = frame_index % 2 == 0 or last_annotated_frame is None
+        frame_index += 1
+
+        if run_inference and current_detector is not None:
+            t0 = time.time()
+            annotated_frame, detections = current_detector.predict(
+                frame,
+                conf=conf_thresh,
+                max_det=50,
+                show_labels=show_labels,
+                show_boxes=show_boxes,
+            )
+            inference_ms = (time.time() - t0) * 1000
+            last_annotated_frame = annotated_frame.copy()
+        elif last_annotated_frame is not None:
+            annotated_frame = last_annotated_frame.copy()
+
         current_time = time.time()
         fps = 1.0 / max(current_time - prev_time, 0.001)
         prev_time = current_time
 
-        # Update rolling metric histories
         with metrics_lock:
             metrics["total_frames"] += 1
             metrics["inference_times"].append(round(inference_ms, 1))
-            if len(metrics["inference_times"]) > ROLLING_WINDOW:
+            if len(metrics["inference_times"]) > TELEMETRY_WINDOW:
                 metrics["inference_times"].pop(0)
             metrics["fps_history"].append(round(fps, 1))
-            if len(metrics["fps_history"]) > ROLLING_WINDOW:
+            if len(metrics["fps_history"]) > TELEMETRY_WINDOW:
                 metrics["fps_history"].pop(0)
 
-        # Process detections and add to the telemetry log
+        top_event = None
         with detections_lock:
             ts = time.strftime("%H:%M:%S")
-            if results[0].boxes:
-                for box in results[0].boxes:
-                    conf = float(box.conf[0])
-                    if conf > conf_thresh:
-                        class_id = int(box.cls[0])
-                        class_name = model.names[class_id]
+            if detections:
+                for det in detections:
+                    conf = float(det["confidence_score"])
+                    class_name = str(det["object"])
+                    xyxy = [float(value) for value in det.get("xyxy", [])]
+                    event = detection_event(
+                        timestamp=ts,
+                        class_name=class_name,
+                        confidence=conf,
+                        threshold=conf_thresh,
+                        box=xyxy,
+                        class_id=int(det.get("class_id", -1)),
+                    )
 
-                        detection = {
-                            "timestamp": ts,
-                            "object": class_name,
-                            "confidence": f"{conf * 100:.1f}%"
-                        }
+                    if top_event is None or event["confidence_score"] > top_event["confidence_score"]:
+                        top_event = event
 
-                        # Deduplicate: skip if the same object was logged at the same second
-                        if not any(d['object'] == class_name and d['timestamp'] == ts
-                                   for d in recent_detections[-3:]):
-                            recent_detections.append(detection)
-                            if len(recent_detections) > 30:
-                                recent_detections.pop(0)
+                    # Avoid redundant entries when the same object is seen in the same second.
+                    if not any(
+                        d.get("object") == class_name and d.get("timestamp") == ts
+                        for d in recent_detections[-3:]
+                    ):
+                        recent_detections.append(event)
+                        if len(recent_detections) > max_detections:
+                            recent_detections.pop(0)
 
-                            with metrics_lock:
-                                metrics["total_detections"] += 1
-                                metrics["detection_class_counts"][class_name] = \
-                                    metrics["detection_class_counts"].get(class_name, 0) + 1
+                        with metrics_lock:
+                            metrics["total_detections"] += 1
+                            metrics["detection_class_counts"][class_name] = (
+                                metrics["detection_class_counts"].get(class_name, 0) + 1
+                            )
 
-        # Annotate the frame with bounding boxes and labels
-        annotated_frame = results[0].plot(labels=show_labels, boxes=show_boxes)
+                        model_option = _current_model_option()
+                        append_detection_log(
+                            {
+                                "timestamp": ts,
+                                "model_id": model_option.get("id", ""),
+                                "model_label": model_option.get("label", model_path),
+                                "object": class_name,
+                                "confidence": event["confidence"],
+                                "confidence_score": event["confidence_score"],
+                                "threshold": event["threshold"],
+                                "accepted": event["accepted"],
+                                "recommended_action": event["recommended_action"],
+                                "decision_summary": event["decision_summary"],
+                                "box": event["box"],
+                                "model_quality": metric_snapshot(read_model_reports()[0]),
+                            }
+                        )
 
-        # Encode the annotated frame as JPEG and yield as MJPEG chunk
-        ret, buffer = cv2.imencode('.jpg', annotated_frame)
+        if top_event:
+            headline = f"{top_event['object']} | {top_event['confidence']}"
+            subtitle = "AI decision: " + build_decision_summary(
+                str(top_event["object"]),
+                float(top_event["confidence_score"]),
+                float(top_event["threshold"]),
+            )
+            overlay_banner(annotated_frame, headline, subtitle)
+        else:
+            overlay_banner(
+                annotated_frame,
+                "No detections",
+                f"AI decision: monitoring for indoor objects | Threshold {conf_thresh:.2f}",
+            )
+
+        ok, buffer = cv2.imencode(".jpg", annotated_frame)
+        if not ok:
+            continue
         frame_bytes = buffer.tobytes()
 
-        yield (b'--frame\r\n'
-               b'Content-Type: image/jpeg\r\n\r\n' + frame_bytes + b'\r\n')
+        yield (
+            b"--frame\r\n"
+            b"Content-Type: image/jpeg\r\n\r\n" + frame_bytes + b"\r\n"
+        )
+
+    cap.release()
 
 
-# ─── Routes ──────────────────────────────────────────────────────────────────────
-@app.route('/')
+@app.route("/")
 def index():
-    """Render the main HTML dashboard template."""
-    return render_template('index.html')
+    return render_template("index.html")
 
 
-@app.route('/video_feed')
+@app.route("/video_feed")
 def video_feed():
-    """Stream the annotated webcam feed as MJPEG over HTTP."""
-    return Response(generate_video_stream(),
-                    mimetype='multipart/x-mixed-replace; boundary=frame')
+    return Response(generate_video_stream(), mimetype="multipart/x-mixed-replace; boundary=frame")
 
 
-@app.route('/api/telemetry')
+@app.route("/api/telemetry")
 def telemetry():
-    """Return the 8 most recent high-confidence detections as JSON."""
     api_start = time.time()
     with metrics_lock:
         metrics["total_api_calls"] += 1
     with detections_lock:
-        data = recent_detections[-8:][::-1]
+        data = recent_detections[-TELEMETRY_WINDOW:][::-1]
     with metrics_lock:
         latency = (time.time() - api_start) * 1000
         metrics["api_latencies"].append(round(latency, 2))
-        if len(metrics["api_latencies"]) > ROLLING_WINDOW:
+        if len(metrics["api_latencies"]) > 60:
             metrics["api_latencies"].pop(0)
     return jsonify(data)
 
 
-@app.route('/api/diagnostics')
+@app.route("/api/diagnostics")
 def diagnostics():
-    """
-    Return a comprehensive JSON payload containing all system metrics:
-    TTL uptime, CPU/RAM usage, inference latencies, FPS history,
-    API call counts, and per-class detection distribution.
-    """
     api_start = time.time()
     with metrics_lock:
         metrics["total_api_calls"] += 1
 
-        # Sample current system resources via psutil
         cpu_percent = psutil.cpu_percent(interval=None)
         ram = psutil.virtual_memory()
         ram_percent = ram.percent
@@ -211,23 +332,24 @@ def diagnostics():
         ram_total_gb = round(ram.total / (1024 ** 3), 2)
 
         metrics["cpu_history"].append(cpu_percent)
-        if len(metrics["cpu_history"]) > ROLLING_WINDOW:
+        if len(metrics["cpu_history"]) > 60:
             metrics["cpu_history"].pop(0)
         metrics["ram_history"].append(ram_percent)
-        if len(metrics["ram_history"]) > ROLLING_WINDOW:
+        if len(metrics["ram_history"]) > 60:
             metrics["ram_history"].pop(0)
 
-        # Calculate system uptime (TTL = Time To Live)
         uptime_seconds = int(time.time() - metrics["start_time"])
         hours, remainder = divmod(uptime_seconds, 3600)
         minutes, seconds = divmod(remainder, 60)
         ttl_string = f"{hours:02d}:{minutes:02d}:{seconds:02d}"
 
-        # Compute averages
         avg_inference = round(
-            sum(metrics["inference_times"]) / max(len(metrics["inference_times"]), 1), 1)
-        avg_fps = round(
-            sum(metrics["fps_history"]) / max(len(metrics["fps_history"]), 1), 1)
+            sum(metrics["inference_times"]) / max(len(metrics["inference_times"]), 1), 1
+        )
+        avg_fps = round(sum(metrics["fps_history"]) / max(len(metrics["fps_history"]), 1), 1)
+        model_report, regression_report = read_model_reports()
+        option = _current_model_option()
+        model_quality = metric_snapshot(model_report)
 
         payload = {
             "ttl": ttl_string,
@@ -247,51 +369,96 @@ def diagnostics():
             "ram_history": list(metrics["ram_history"]),
             "api_latencies": list(metrics["api_latencies"]),
             "detection_class_counts": dict(metrics["detection_class_counts"]),
-            "model_path": model_path
+            "model_path": model_path,
+            "model_id": option.get("id", ""),
+            "model_label": option.get("label", model_path),
+            "model_quality": model_quality,
+            "regression_report": regression_report,
+            "model_options": available_model_options(),
         }
 
     with metrics_lock:
         latency = (time.time() - api_start) * 1000
         metrics["api_latencies"].append(round(latency, 2))
-        if len(metrics["api_latencies"]) > ROLLING_WINDOW:
+        if len(metrics["api_latencies"]) > 60:
             metrics["api_latencies"].pop(0)
 
     return jsonify(payload)
 
 
-@app.route('/api/settings', methods=['GET', 'POST'])
+@app.route("/api/model_metrics")
+def api_model_metrics():
+    with metrics_lock:
+        metrics["total_api_calls"] += 1
+    model_report, _ = read_model_reports()
+    return jsonify(metric_snapshot(model_report))
+
+
+@app.route("/api/models")
+def api_models():
+    with metrics_lock:
+        metrics["total_api_calls"] += 1
+    with config_lock:
+        active_id = runtime_config.get("selected_model_id")
+    return jsonify(
+        {
+            "active_model_id": active_id,
+            "models": available_model_options(),
+        }
+    )
+
+
+@app.route("/api/training_history")
+def api_training_history():
+    with metrics_lock:
+        metrics["total_api_calls"] += 1
+    return jsonify(load_training_history())
+
+
+@app.route("/api/settings", methods=["GET", "POST"])
 def settings():
-    """
-    GET:  Return the current runtime configuration as JSON.
-    POST: Accept a JSON body to update confidence_threshold, show_labels,
-          show_boxes, or max_detections. Changes take effect immediately
-          on the next video frame without requiring a server restart.
-    """
     with metrics_lock:
         metrics["total_api_calls"] += 1
 
-    if request.method == 'GET':
+    if request.method == "GET":
         with config_lock:
             return jsonify(runtime_config)
+
+    data = request.get_json(force=True) or {}
+    with config_lock:
+        if "confidence_threshold" in data:
+            runtime_config["confidence_threshold"] = max(0.1, min(1.0, float(data["confidence_threshold"])))
+        if "show_labels" in data:
+            runtime_config["show_labels"] = bool(data["show_labels"])
+        if "show_boxes" in data:
+            runtime_config["show_boxes"] = bool(data["show_boxes"])
+        if "max_detections" in data:
+            runtime_config["max_detections"] = int(data["max_detections"])
+    if "model_id" in data:
+        selected_option = reload_detector(str(data["model_id"]))
     else:
-        data = request.get_json(force=True)
-        with config_lock:
-            if "confidence_threshold" in data:
-                runtime_config["confidence_threshold"] = max(0.1, min(1.0, float(data["confidence_threshold"])))
-            if "show_labels" in data:
-                runtime_config["show_labels"] = bool(data["show_labels"])
-            if "show_boxes" in data:
-                runtime_config["show_boxes"] = bool(data["show_boxes"])
-            if "max_detections" in data:
-                runtime_config["max_detections"] = int(data["max_detections"])
-            return jsonify({"status": "ok", "config": runtime_config})
+        selected_option = _current_model_option()
+
+    with config_lock:
+        payload = dict(runtime_config)
+        payload["selected_model_label"] = selected_option.get("label", payload.get("selected_model_label", ""))
+    return jsonify({"status": "ok", "config": payload, "selected_model": selected_option})
 
 
-# ─── Entry Point ─────────────────────────────────────────────────────────────────
-if __name__ == '__main__':
-    print("════════════════════════════════════════════════════════")
+if __name__ == "__main__":
+    ensure_dir(REPORTS_DIR)
+    append_detection_log(
+        {
+            "timestamp": time.strftime("%H:%M:%S"),
+            "event": "dashboard_start",
+            "model_id": runtime_config.get("selected_model_id", ""),
+            "model_label": runtime_config.get("selected_model_label", model_path),
+            "message": "Dashboard started and logging initialized.",
+        }
+    )
+    print("=" * 79)
     print(" Robotic Vision Command Center ONLINE")
     print(" Local:   http://127.0.0.1:5000/")
     print(" Network: http://<your-ip>:5000/")
-    print("════════════════════════════════════════════════════════")
-    app.run(host='0.0.0.0', port=5000, debug=False, threaded=True)
+    print("=" * 79)
+    app.run(host="0.0.0.0", port=5000, debug=False, threaded=True)

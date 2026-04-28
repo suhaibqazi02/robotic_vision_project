@@ -1,0 +1,85 @@
+{
+  "best_model": {
+    "id": "local_best",
+    "kind": "single",
+    "label": "Local best.pt (P 0.487 | R 0.322 | mAP50 0.340 | mAP50-95 0.194)",
+    "preferred": true,
+    "quality": {
+      "fitness": 0.19395971582977992,
+      "map50": 0.3395785960386165,
+      "map50_95": 0.19395971582977992,
+      "precision": 0.4867705660518421,
+      "recall": 0.32203553404732654
+    },
+    "report": "D:\\fahad\\robotic_vision_project\\reports\\model_metrics.json",
+    "weights": [
+      "D:\\fahad\\robotic_vision_project\\artifacts\\best.pt"
+    ]
+  },
+  "generated_at": "2026-04-28T23:04:44.675764+00:00",
+  "models": [
+    {
+      "id": "local_best",
+      "kind": "single",
+      "label": "Local best.pt (P 0.487 | R 0.322 | mAP50 0.340 | mAP50-95 0.194)",
+      "preferred": true,
+      "quality": {
+        "fitness": 0.19395971582977992,
+        "map50": 0.3395785960386165,
+        "map50_95": 0.19395971582977992,
+        "precision": 0.4867705660518421,
+        "recall": 0.32203553404732654
+      },
+      "report": "D:\\fahad\\robotic_vision_project\\reports\\model_metrics.json",
+      "weights": [
+        "D:\\fahad\\robotic_vision_project\\artifacts\\best.pt"
+      ]
+    },
+    {
+      "id": "colab_yolov8n",
+      "kind": "single",
+      "label": "Colab yolov8n_best.pt (P 0.542 | R 0.112 | mAP50 0.158 | mAP50-95 0.074)",
+      "preferred": false,
+      "quality": {
+        "fitness": 0.07377889970975866,
+        "map50": 0.15787229962430777,
+        "map50_95": 0.07377889970975866,
+        "precision": 0.5420657863691172,
+        "recall": 0.1122415427847907
+      },
+      "report": "D:\\fahad\\robotic_vision_project\\reports\\model_metrics_yolov8n.json",
+      "weights": [
+        "D:\\fahad\\robotic_vision_project\\artifacts\\yolov8n_best.pt"
+      ]
+    },
+    {
+      "id": "colab_yolov8n_old",
+      "kind": "single",
+      "label": "Colab yolov8n_best_old.pt",
+      "preferred": false,
+      "quality": {
+        "fitness": 0.07377889970975866,
+        "map50": 0.15787229962430777,
+        "map50_95": 0.07377889970975866,
+        "precision": 0.5420657863691172,
+        "recall": 0.1122415427847907
+      },
+      "report": "D:\\fahad\\robotic_vision_project\\reports\\model_metrics_yolov8n.json",
+      "weights": [
+        "D:\\fahad\\robotic_vision_project\\artifacts\\yolov8n_best_old.pt"
+      ]
+    },
+    {
+      "id": "ensemble_local_colab",
+      "kind": "ensemble",
+      "label": "Ensemble (not benchmarked)",
+      "preferred": false,
+      "quality": {},
+      "report": "",
+      "weights": [
+        "D:\\fahad\\robotic_vision_project\\artifacts\\best.pt",
+        "D:\\fahad\\robotic_vision_project\\artifacts\\yolov8n_best.pt"
+      ]
+    }
+  ]
+}

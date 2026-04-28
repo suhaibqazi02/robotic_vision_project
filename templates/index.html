@@ -64,10 +64,16 @@
 
                     <section class="log-section card glass-panel">
                         <div class="card-header">
-                            <h3>Detection Log</h3>
+                            <h3>Latest AI Thought</h3>
                         </div>
                         <div class="log-container" id="telemetryData">
                             <div class="loading">Establishing data link...</div>
+                        </div>
+                        <div class="mini-chart-panel">
+                            <div class="card-header">
+                                <h3>Live Confidence Trend</h3>
+                            </div>
+                            <div class="chart-body mini-chart-body"><canvas id="confidenceChart"></canvas></div>
                         </div>
                     </section>
                 </div>
@@ -100,6 +106,97 @@
                     <div class="kpi-card glass-panel">
                         <span class="kpi-label">Model</span>
                         <span class="kpi-value kpi-small" id="kpiModel">—</span>
+                    </div>
+                </div>
+
+                <div class="quality-panel glass-panel">
+                    <div class="card-header">
+                        <h3>Model Quality Report</h3>
+                        <span class="badge blue-glow" id="qualityStatus">Awaiting evaluation</span>
+                    </div>
+                    <div class="quality-grid">
+                        <div class="quality-item">
+                            <span class="quality-label">Precision</span>
+                            <span class="quality-value" id="qualityPrecision">â€”</span>
+                        </div>
+                        <div class="quality-item">
+                            <span class="quality-label">Recall</span>
+                            <span class="quality-value" id="qualityRecall">â€”</span>
+                        </div>
+                        <div class="quality-item">
+                            <span class="quality-label">mAP50</span>
+                            <span class="quality-value" id="qualityMap50">â€”</span>
+                        </div>
+                        <div class="quality-item">
+                            <span class="quality-label">mAP50-95</span>
+                            <span class="quality-value" id="qualityMap5095">â€”</span>
+                        </div>
+                        <div class="quality-item">
+                            <span class="quality-label">Fitness</span>
+                            <span class="quality-value" id="qualityFitness">â€”</span>
+                        </div>
+                        <div class="quality-item">
+                            <span class="quality-label">Regression</span>
+                            <span class="quality-value" id="qualityRegression">â€”</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="comparison-panel glass-panel">
+                    <div class="card-header">
+                        <h3>Model Comparison</h3>
+                        <span class="badge blue-glow" id="comparisonStatus">Loading models</span>
+                    </div>
+                    <div class="comparison-table-wrap">
+                        <table class="comparison-table">
+                            <thead>
+                                <tr>
+                                    <th>Model</th>
+                                    <th>P</th>
+                                    <th>R</th>
+                                    <th>mAP50</th>
+                                    <th>mAP50-95</th>
+                                </tr>
+                            </thead>
+                            <tbody id="comparisonTableBody">
+                                <tr><td colspan="5">Loading model registry...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="training-panel glass-panel">
+                    <div class="card-header">
+                        <h3>Training Curves</h3>
+                        <span class="badge blue-glow" id="trainingSource">No training log loaded</span>
+                    </div>
+                    <div class="training-grid">
+                        <div class="chart-card subtle">
+                            <div class="card-header"><h3>Train Loss</h3></div>
+                            <div class="chart-body"><canvas id="trainLossChart"></canvas></div>
+                        </div>
+                        <div class="chart-card subtle">
+                            <div class="card-header"><h3>Val Loss</h3></div>
+                            <div class="chart-body"><canvas id="valLossChart"></canvas></div>
+                        </div>
+                        <div class="chart-card subtle">
+                            <div class="card-header"><h3>Detection Metrics</h3></div>
+                            <div class="chart-body"><canvas id="metricsChart"></canvas></div>
+                        </div>
+                        <div class="chart-card subtle">
+                            <div class="card-header"><h3>Fitness</h3></div>
+                            <div class="chart-body"><canvas id="fitnessChart"></canvas></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="preview-panel glass-panel">
+                    <div class="card-header">
+                        <h3>Saved Training Curve Preview</h3>
+                        <span class="badge blue-glow">PNG fallback</span>
+                    </div>
+                    <div class="preview-body">
+                        <img id="trainingPreview" src="{{ url_for('report_asset', filename='training_curves_local.png') }}" alt="Training curve preview">
                     </div>
                 </div>
 
@@ -146,8 +243,8 @@
                         <div class="setting-item">
                             <label for="confSlider">Confidence Threshold</label>
                             <div class="slider-row">
-                                <input type="range" id="confSlider" min="10" max="100" value="25" class="styled-slider">
-                                <span class="slider-value" id="confValue">25%</span>
+                                <input type="range" id="confSlider" min="10" max="100" value="40" class="styled-slider">
+                                <span class="slider-value" id="confValue">40%</span>
                             </div>
                         </div>
 
@@ -165,6 +262,12 @@
                                 <input type="checkbox" id="toggleLabels" checked>
                                 <span class="toggle-slider"></span>
                             </label>
+                        </div>
+
+                        <div class="setting-item">
+                            <label for="modelSelect">Active Model</label>
+                            <select id="modelSelect" class="styled-select"></select>
+                            <div class="settings-desc" id="modelHint">Choose the detector weights you want the live feed to use.</div>
                         </div>
 
                         <button class="save-btn" id="saveSettings">Apply Changes</button>

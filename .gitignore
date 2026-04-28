@@ -10,11 +10,17 @@ __pycache__/
 # Datasets and Large Files
 datasets/
 data/
+data_augmented/
+runs/
+presentation_outputs.zip
 *.mp4
 *.pt
 *.pth
 *.h5
 *.weights
+
+# Runtime logs
+logs/*.log
 
 # IDEs
 .vscode/

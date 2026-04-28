@@ -1,0 +1,72 @@
+{
+  "baseline": {
+    "fitness": 0.19395971582977992,
+    "generated_at": "",
+    "map50": 0.3395785960386165,
+    "map50_95": 0.19395971582977992,
+    "precision": 0.4867705660518421,
+    "recall": 0.32203553404732654,
+    "source": "not yet evaluated",
+    "status": "unavailable"
+  },
+  "comparison": {
+    "checks": [
+      {
+        "baseline": 0.4867705660518421,
+        "current": 0.4867705660518421,
+        "delta": 0.0,
+        "metric": "precision",
+        "passed": true,
+        "threshold": 0.02
+      },
+      {
+        "baseline": 0.32203553404732654,
+        "current": 0.32203553404732654,
+        "delta": 0.0,
+        "metric": "recall",
+        "passed": true,
+        "threshold": 0.02
+      },
+      {
+        "baseline": 0.3395785960386165,
+        "current": 0.3395785960386165,
+        "delta": 0.0,
+        "metric": "map50",
+        "passed": true,
+        "threshold": 0.02
+      },
+      {
+        "baseline": 0.19395971582977992,
+        "current": 0.19395971582977992,
+        "delta": 0.0,
+        "metric": "map50_95",
+        "passed": true,
+        "threshold": 0.02
+      },
+      {
+        "baseline": 0.19395971582977992,
+        "current": 0.19395971582977992,
+        "delta": 0.0,
+        "metric": "fitness",
+        "passed": true,
+        "threshold": 0.02
+      }
+    ]
+  },
+  "dataset_yaml": "D:\\fahad\\robotic_vision_project\\data_augmented\\data.yaml",
+  "generated_at": "2026-04-28T20:35:03.931340+00:00",
+  "quality": {
+    "fitness": 0.19395971582977992,
+    "map50": 0.3395785960386165,
+    "map50_95": 0.19395971582977992,
+    "precision": 0.4867705660518421,
+    "recall": 0.32203553404732654
+  },
+  "regression": {
+    "failed_metrics": [],
+    "passed": true
+  },
+  "split": "test",
+  "status": "passed",
+  "weights": "artifacts/best.pt"
+}

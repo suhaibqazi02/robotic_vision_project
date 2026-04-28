@@ -1,0 +1,67 @@
+{
+  "baseline": {
+    "fitness": 0.19395971582977992,
+    "generated_at": "",
+    "map50": 0.3395785960386165,
+    "map50_95": 0.19395971582977992,
+    "precision": 0.4867705660518421,
+    "recall": 0.32203553404732654,
+    "source": "not yet evaluated",
+    "status": "unavailable"
+  },
+  "checks": [
+    {
+      "baseline": 0.4867705660518421,
+      "current": 0.4867705660518421,
+      "delta": 0.0,
+      "metric": "precision",
+      "passed": true,
+      "threshold": 0.02
+    },
+    {
+      "baseline": 0.32203553404732654,
+      "current": 0.32203553404732654,
+      "delta": 0.0,
+      "metric": "recall",
+      "passed": true,
+      "threshold": 0.02
+    },
+    {
+      "baseline": 0.3395785960386165,
+      "current": 0.3395785960386165,
+      "delta": 0.0,
+      "metric": "map50",
+      "passed": true,
+      "threshold": 0.02
+    },
+    {
+      "baseline": 0.19395971582977992,
+      "current": 0.19395971582977992,
+      "delta": 0.0,
+      "metric": "map50_95",
+      "passed": true,
+      "threshold": 0.02
+    },
+    {
+      "baseline": 0.19395971582977992,
+      "current": 0.19395971582977992,
+      "delta": 0.0,
+      "metric": "fitness",
+      "passed": true,
+      "threshold": 0.02
+    }
+  ],
+  "current": {
+    "fitness": 0.19395971582977992,
+    "generated_at": "2026-04-28T18:22:04.963635+00:00",
+    "map50": 0.3395785960386165,
+    "map50_95": 0.19395971582977992,
+    "precision": 0.4867705660518421,
+    "recall": 0.32203553404732654,
+    "source": "D:\\fahad\\robotic_vision_project\\artifacts\\best.pt",
+    "status": "passed"
+  },
+  "failed_metrics": [],
+  "generated_at": "2026-04-28T18:22:10.973192+00:00",
+  "passed": true
+}

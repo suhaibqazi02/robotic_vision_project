@@ -6,6 +6,9 @@ This document provides a thorough, in-depth explanation of every component
 in this project, intended for academic submission and review. It covers the
 full machine learning pipeline, web architecture, and UI design decisions.
 
+Note: `PROJECT_GUIDE.md` is the newer, cleaner reference for the current
+workflow, branch plan, regression checks, and dataset expansion strategy.
+
 
 ================================================================================
  1. PROJECT OVERVIEW
