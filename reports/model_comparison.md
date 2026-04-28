@@ -1,6 +1,6 @@
 # Model Comparison Report
 
-- Generated at: 2026-04-28T23:04:44.675764+00:00
+- Generated at: 2026-04-28T23:18:47.242546+00:00
 - Best model: local_best
 
 | Model | Precision | Recall | mAP50 | mAP50-95 |
