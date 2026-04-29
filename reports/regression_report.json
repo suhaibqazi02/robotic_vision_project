@@ -1,51 +1,51 @@
 {
   "baseline": {
-    "fitness": 0.19395971582977992,
+    "fitness": 0.18288919893678313,
     "generated_at": "",
-    "map50": 0.3395785960386165,
-    "map50_95": 0.19395971582977992,
-    "precision": 0.4867705660518421,
-    "recall": 0.32203553404732654,
+    "map50": 0.3026863504986108,
+    "map50_95": 0.18288919893678313,
+    "precision": 0.5131538766158817,
+    "recall": 0.29257072156140457,
     "source": "not yet evaluated",
     "status": "unavailable"
   },
   "comparison": {
     "checks": [
       {
-        "baseline": 0.4867705660518421,
-        "current": 0.4867705660518421,
+        "baseline": 0.5131538766158817,
+        "current": 0.5131538766158817,
         "delta": 0.0,
         "metric": "precision",
         "passed": true,
         "threshold": 0.02
       },
       {
-        "baseline": 0.32203553404732654,
-        "current": 0.32203553404732654,
+        "baseline": 0.29257072156140457,
+        "current": 0.29257072156140457,
         "delta": 0.0,
         "metric": "recall",
         "passed": true,
         "threshold": 0.02
       },
       {
-        "baseline": 0.3395785960386165,
-        "current": 0.3395785960386165,
+        "baseline": 0.3026863504986108,
+        "current": 0.3026863504986108,
         "delta": 0.0,
         "metric": "map50",
         "passed": true,
         "threshold": 0.02
       },
       {
-        "baseline": 0.19395971582977992,
-        "current": 0.19395971582977992,
+        "baseline": 0.18288919893678313,
+        "current": 0.18288919893678313,
         "delta": 0.0,
         "metric": "map50_95",
         "passed": true,
         "threshold": 0.02
       },
       {
-        "baseline": 0.19395971582977992,
-        "current": 0.19395971582977992,
+        "baseline": 0.18288919893678313,
+        "current": 0.18288919893678313,
         "delta": 0.0,
         "metric": "fitness",
         "passed": true,
@@ -53,14 +53,14 @@
       }
     ]
   },
-  "dataset_yaml": "D:\\fahad\\robotic_vision_project\\data_augmented\\data.yaml",
-  "generated_at": "2026-04-28T20:35:03.931340+00:00",
+  "dataset_yaml": "C:\\Users\\RANA\\OneDrive\\Desktop\\22K-5073\\SEM 8\\MLR\\PROJ\\robotic_vision_project2\\data\\data.yaml",
+  "generated_at": "2026-04-29T17:17:01.156349+00:00",
   "quality": {
-    "fitness": 0.19395971582977992,
-    "map50": 0.3395785960386165,
-    "map50_95": 0.19395971582977992,
-    "precision": 0.4867705660518421,
-    "recall": 0.32203553404732654
+    "fitness": 0.18288919893678313,
+    "map50": 0.3026863504986108,
+    "map50_95": 0.18288919893678313,
+    "precision": 0.5131538766158817,
+    "recall": 0.29257072156140457
   },
   "regression": {
     "failed_metrics": [],
@@ -68,5 +68,5 @@
   },
   "split": "test",
   "status": "passed",
-  "weights": "artifacts/best.pt"
+  "weights": "C:\\Users\\RANA\\OneDrive\\Desktop\\22K-5073\\SEM 8\\MLR\\PROJ\\robotic_vision_project2\\artifacts\\best.pt"
 }

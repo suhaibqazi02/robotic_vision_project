@@ -53,15 +53,15 @@
   ],
   "current": {
     "fitness": 0.19395971582977992,
-    "generated_at": "2026-04-28T18:22:04.963635+00:00",
+    "generated_at": "2026-04-29T11:50:38.274420+00:00",
     "map50": 0.3395785960386165,
     "map50_95": 0.19395971582977992,
     "precision": 0.4867705660518421,
     "recall": 0.32203553404732654,
-    "source": "D:\\fahad\\robotic_vision_project\\artifacts\\best.pt",
+    "source": "C:\\Users\\RANA\\OneDrive\\Desktop\\22K-5073\\SEM 8\\MLR\\PROJ\\robotic_vision_project2\\artifacts\\best.pt",
     "status": "passed"
   },
   "failed_metrics": [],
-  "generated_at": "2026-04-28T18:22:10.973192+00:00",
+  "generated_at": "2026-04-29T11:50:48.796095+00:00",
   "passed": true
 }

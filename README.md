@@ -1,73 +1,60 @@
-# Robotic Vision Project
+# 🤖 Robotic Vision & Machine Learning Command Center
 
-Real-time indoor object detection for a university robotic vision demo.
+An end-to-end robotic vision pipeline featuring real-time object detection (YOLOv8), a MJPEG streaming dashboard, and a comprehensive suite of classical Machine Learning evaluations.
 
-## What It Does
+## 🌟 Key Features
+- **Real-Time Detection**: Powered by YOLOv8 (Nano/Small) for low-latency indoor object recognition.
+- **Web Dashboard**: Modern, glassmorphism-style Flask interface with live telemetry, diagnostics, and charts.
+- **Automated Pipeline**: One-click scripts for dataset acquisition, augmentation (20k images), and training.
+- **Academic ML Module**: Implementation and comparison of KNN, SVM, Decision Trees, K-Means, and Q-Learning.
+- **Cloud Integration**: Specialized workflow for training on Google Colab with NVIDIA GPUs.
+- **Regression Testing**: Automated quality checks to prevent model performance drops.
 
-- captures live webcam frames
-- detects indoor objects with YOLO
-- shows live telemetry and diagnostics in a Flask dashboard
-- logs a human-readable decision summary for each detection
-- generates model-quality reports and regression checks
+## 🏗️ Project Architecture
+```text
+├── 📂 artifacts/       # Trained model weights (best.pt)
+├── 📂 reports/         # Scientific metrics, JSON logs, and PNG graphs
+├── 📂 static/          # CSS (Glassmorphism), JS (Chart.js), and UI assets
+├── 📂 templates/       # Flask HTML templates
+├── 📂 tests/           # Unit tests for core logic
+├── 🐍 vision_pipeline.py # Central hub for model logic & telemetry
+└── 🐍 01 - 08 Scripts  # Functional pipeline from data to metrics
+```
 
-## What It Is Not
+## 🚀 Quick Start (Local Setup)
 
-- not a hot/cold classifier
-- not a chatbot
-- not a segmentation pipeline
-- not a face-recognition system
-
-## Branches
-
-- `main` - stable branch
-- `development` - active implementation branch
-- `staging` - pre-demo / pre-submission validation branch
-
-## Setup
-
-```powershell
+### 1. Install Dependencies
+```bash
 pip install -r requirements.txt
-python 01_preprocess.py
-python 02_train.py
-python 05_evaluate.py
-python 06_regression_check.py
-python 04_dashboard.py
 ```
 
-Optional standalone demo:
-
-```powershell
-python 03_inference.py
+### 2. Initialize & Train (Skip if using pre-trained weights)
+```bash
+python 01_preprocess.py     # Download & Augment Data
+python 02_train.py          # Train on local CPU
 ```
 
-## Dataset Strategy
+### 3. Launch the System
+```bash
+python 04_dashboard.py      # Main Entry Point
+```
+Visit `http://127.0.0.1:5000` in your browser.
 
-The repo uses the Kaggle indoor object detection dataset and automatically expands the training split with safe augmentations until it reaches 20k+ training images.
+## 📊 Evaluation & Metrics
+Run the evaluation suite to generate the academic project reports:
+```bash
+python 05_evaluate.py       # YOLO Quality Metrics
+python 08_metrics.py        # Classic ML & RL Comparison
+```
+Latest results are automatically saved to `reports/PROJECT_REPORT.md`.
 
-## Evaluation
+## 🛠️ Technology Stack
+- **AI/ML**: PyTorch, Ultralytics (YOLOv8), Scikit-Learn
+- **Web**: Flask, Jinja2, MJPEG Streaming
+- **UI/UX**: Chart.js, Vanilla CSS (Glassmorphism), Google Fonts
+- **Data**: Kaggle API, Pandas, NumPy, Matplotlib
 
-The project reports:
-
-- precision
-- recall
-- mAP50
-- mAP50-95
-- fitness
-
-The latest metrics are shown in the dashboard and stored in `reports/`.
-
-The dashboard also lets you switch between the local `best.pt`, the newer Colab `yolov8n_best.pt`, and an ensemble option when both are available.
-Run `python 07_compare_models.py` to generate a side-by-side model comparison report.
-
-## Regression Testing
-
-Regression is now covered in two ways:
-
-- `05_evaluate.py` creates the model-quality report
-- `06_regression_check.py` compares it to the baseline and fails if quality drops too far
-- `tests/test_regression_logic.py` covers the supporting logic
-
-## Full Guide
-
-See [`PROJECT_GUIDE.md`](PROJECT_GUIDE.md) for the complete explanation of the architecture, workflow, dataset plan, training process, dashboard, and evaluation strategy.
-For the GPU training path, open [`COLAB_TRAINING.ipynb`](COLAB_TRAINING.ipynb) in Google Colab.
+## 📜 Documentation
+- [PROJECT_REPORT.md](reports/PROJECT_REPORT.md): Detailed academic methodology and performance analysis.
+- [COLAB_TRAINING.ipynb](COLAB_TRAINING.ipynb): GPU-accelerated training notebook.
+- [PROJECT_GUIDE.md](PROJECT_GUIDE.md): Technical implementation deep-dive.

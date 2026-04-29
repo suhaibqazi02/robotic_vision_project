@@ -7,17 +7,18 @@ env/
 __pycache__/
 *.pyc
 
-# Datasets and Large Files
-datasets/
+# Datasets and Large Files (DO NOT PUSH)
 data/
 data_augmented/
 runs/
-presentation_outputs.zip
 *.mp4
+
+# Weights (Allow artifacts but ignore root-level temp files)
 *.pt
 *.pth
 *.h5
 *.weights
+!artifacts/*.pt
 
 # Runtime logs
 logs/*.log
@@ -25,3 +26,4 @@ logs/*.log
 # IDEs
 .vscode/
 .idea/
+.DS_Store

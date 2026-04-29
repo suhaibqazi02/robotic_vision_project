@@ -1,0 +1,41 @@
+{
+  "timestamp": "2026-04-29T22:34:15.371385",
+  "classification": {
+    "KNN": {
+      "accuracy": 0.915,
+      "precision": 0.9159893108587286,
+      "recall": 0.915,
+      "f1": 0.9153994882224546
+    },
+    "SVM": {
+      "accuracy": 0.94,
+      "precision": 0.9432949670599049,
+      "recall": 0.94,
+      "f1": 0.9408087852371787
+    },
+    "DecisionTree": {
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "Ensemble_Voting": {
+      "accuracy": 0.995,
+      "precision": 0.9950442477876106,
+      "recall": 0.995,
+      "f1": 0.9949656565656565
+    }
+  },
+  "regression": {
+    "rmse": 0.2016833834801308,
+    "mae": 0.16521110673064332,
+    "r2": -0.001098281033035775
+  },
+  "clustering": {
+    "silhouette": 0.1929149657940604
+  },
+  "q_learning": {
+    "final_avg_reward": 2.12,
+    "convergence_episode": 500
+  }
+}

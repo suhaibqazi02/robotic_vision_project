@@ -1,17 +1,17 @@
 # Robotic Vision Model Report
 
-- Generated at: 2026-04-28T20:35:03.931340+00:00
-- Weights: artifacts/best.pt
-- Dataset: D:\fahad\robotic_vision_project\data_augmented\data.yaml
+- Generated at: 2026-04-29T17:17:01.156349+00:00
+- Weights: C:\Users\RANA\OneDrive\Desktop\22K-5073\SEM 8\MLR\PROJ\robotic_vision_project2\artifacts\best.pt
+- Dataset: C:\Users\RANA\OneDrive\Desktop\22K-5073\SEM 8\MLR\PROJ\robotic_vision_project2\data\data.yaml
 - Split: test
 
 | Metric | Value |
 |---|---:|
-| Precision | 0.4868 |
-| Recall | 0.3220 |
-| mAP50 | 0.3396 |
-| mAP50-95 | 0.1940 |
-| Fitness | 0.1940 |
+| Precision | 0.5132 |
+| Recall | 0.2926 |
+| mAP50 | 0.3027 |
+| mAP50-95 | 0.1829 |
+| Fitness | 0.1829 |
 
 ## Regression Summary
 
@@ -20,8 +20,8 @@
 
 | Metric | Baseline | Current | Delta |
 |---|---:|---:|---:|
-| precision | 0.4868 | 0.4868 | +0.0000 |
-| recall | 0.3220 | 0.3220 | +0.0000 |
-| map50 | 0.3396 | 0.3396 | +0.0000 |
-| map50_95 | 0.1940 | 0.1940 | +0.0000 |
-| fitness | 0.1940 | 0.1940 | +0.0000 |
+| precision | 0.5132 | 0.5132 | +0.0000 |
+| recall | 0.2926 | 0.2926 | +0.0000 |
+| map50 | 0.3027 | 0.3027 | +0.0000 |
+| map50_95 | 0.1829 | 0.1829 | +0.0000 |
+| fitness | 0.1829 | 0.1829 | +0.0000 |
